@@ -170,14 +170,12 @@ require_once dirname(__DIR__) . '/includes/sidebar.php';
             <a href="<?= getAdminUrl('menu/edit.php?id=' . $item['item_id']) ?>" class="btn btn-sm btn-outline" title="Edit">
                 <i class="fas fa-edit"></i> Edit
             </a>
-            <form method="post" style="display:inline">
-                <input type="hidden" name="item_id" value="<?= $item['item_id'] ?>">
-                <input type="hidden" name="new_status" value="<?= $item['is_available'] ? 0 : 1 ?>">
-                <button type="submit" name="toggle_availability" class="btn btn-sm <?= $item['is_available'] ? 'btn-warning' : 'btn-success' ?>" 
-                        title="<?= $item['is_available'] ? 'Mark Unavailable' : 'Mark Available' ?>">
-                    <i class="fas fa-<?= $item['is_available'] ? 'eye-slash' : 'eye' ?>"></i>
-                </button>
-            </form>
+            <label class="stock-toggle" title="<?= $item['is_available'] ? 'In Stock' : 'Out of Stock' ?>">
+                <input type="checkbox" class="toggle-input" data-item-id="<?= $item['item_id'] ?>"
+                       <?= $item['is_available'] ? 'checked' : '' ?>>
+                <span class="toggle-slider"></span>
+                <span class="stock-label"><?= $item['is_available'] ? 'In Stock' : 'Out of Stock' ?></span>
+            </label>
             <form method="post" style="display:inline" onsubmit="return confirm('Delete this item?');">
                 <input type="hidden" name="item_id" value="<?= $item['item_id'] ?>">
                 <button type="submit" name="delete_item" class="btn btn-sm btn-danger" title="Delete">
@@ -190,5 +188,39 @@ require_once dirname(__DIR__) . '/includes/sidebar.php';
 </div>
 
 <?php endif; ?>
+
+<?php
+$extraScripts = <<<'JS'
+<script>
+document.querySelectorAll('.toggle-input').forEach(toggle => {
+    toggle.addEventListener('change', function() {
+        const itemId = this.dataset.itemId;
+        const isAvailable = this.checked ? 1 : 0;
+        const label = this.closest('.stock-toggle').querySelector('.stock-label');
+        const card = this.closest('.menu-card');
+
+        fetch('../../api/admin/toggle_menu_item.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ item_id: parseInt(itemId), is_available: isAvailable })
+        }).then(r => r.json()).then(data => {
+            if (data.success) {
+                label.textContent = isAvailable ? 'In Stock' : 'Out of Stock';
+                if (card) {
+                    card.classList.toggle('unavailable', !isAvailable);
+                }
+            } else {
+                this.checked = !this.checked;
+                Swal.fire('Error', data.message || 'Failed to update.', 'error');
+            }
+        }).catch(() => {
+            this.checked = !this.checked;
+            Swal.fire('Error', 'Network error.', 'error');
+        });
+    });
+});
+</script>
+JS;
+?>
 
 <?php require_once dirname(__DIR__) . '/includes/footer.php'; ?>

@@ -116,6 +116,23 @@ require_once dirname(__DIR__) . '/includes/sidebar.php';
     </div>
 </div>
 
+<!-- Bulk Actions Bar -->
+<div class="bulk-actions" id="bulkActions" style="display:none;">
+    <div class="bulk-actions-inner">
+        <span class="bulk-count"><span id="selectedCount">0</span> selected</span>
+        <select id="bulkStatus" class="form-control">
+            <option value="">— Bulk Action —</option>
+            <option value="confirmed">Mark as Confirmed</option>
+            <option value="preparing">Mark as Preparing</option>
+            <option value="out_for_delivery">Mark as Out for Delivery</option>
+            <option value="delivered">Mark as Delivered</option>
+            <option value="cancelled">Mark as Cancelled</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="applyBulkAction()"><i class="fas fa-check"></i> Apply</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearSelection()"><i class="fas fa-times"></i> Clear</button>
+    </div>
+</div>
+
 <!-- Orders Table -->
 <div class="card table-card">
     <div class="table-wrapper">
@@ -206,6 +223,66 @@ function updateFilter(key, value) {
     if (value) { url.searchParams.set(key, value); } else { url.searchParams.delete(key); }
     url.searchParams.delete('page');
     window.location = url;
+}
+
+// Bulk selection
+const selectAll = document.querySelector('.select-all-checkbox');
+const bulkBar = document.getElementById('bulkActions');
+const selectedCountEl = document.getElementById('selectedCount');
+
+function updateBulkUI() {
+    const checked = document.querySelectorAll('.row-checkbox:checked');
+    const count = checked.length;
+    selectedCountEl.textContent = count;
+    bulkBar.style.display = count > 0 ? 'block' : 'none';
+}
+
+if (selectAll) {
+    selectAll.addEventListener('change', function() {
+        document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = this.checked);
+        updateBulkUI();
+    });
+}
+
+document.querySelectorAll('.row-checkbox').forEach(cb => {
+    cb.addEventListener('change', updateBulkUI);
+});
+
+function clearSelection() {
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+    if (selectAll) selectAll.checked = false;
+    updateBulkUI();
+}
+
+function applyBulkAction() {
+    const checked = [...document.querySelectorAll('.row-checkbox:checked')].map(el => el.value);
+    const status = document.getElementById('bulkStatus').value;
+    if (!checked.length || !status) {
+        Swal.fire('Oops', 'Select at least one order and a status.', 'warning');
+        return;
+    }
+    Swal.fire({
+        title: 'Confirm Bulk Update',
+        text: 'Update ' + checked.length + ' order(s) to "' + status.replace(/_/g, ' ') + '"?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#d93025',
+        confirmButtonText: 'Yes, update'
+    }).then(result => {
+        if (result.isConfirmed) {
+            fetch('<?= getAdminUrl('../api/admin/bulk_update_orders.php') ?>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ order_ids: checked, status })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    Swal.fire('Updated!', data.message, 'success').then(() => location.reload());
+                } else {
+                    Swal.fire('Error', data.message, 'error');
+                }
+            }).catch(() => Swal.fire('Error', 'Network error.', 'error'));
+        }
+    });
 }
 </script>
 JS;

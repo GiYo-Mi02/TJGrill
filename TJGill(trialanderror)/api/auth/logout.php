@@ -2,9 +2,8 @@
 /**
  * POST /api/auth/logout.php
  * 
- * Destroy the current session and log out.
+ * Destroy the current user session.
  */
-
 define('APP_ROOT', dirname(dirname(__DIR__)));
 
 require_once APP_ROOT . '/middleware/cors.php';

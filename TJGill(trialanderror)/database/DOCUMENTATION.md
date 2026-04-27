@@ -614,7 +614,7 @@ Inserts 12 key-value pairs covering all configurable store info (see Section 13 
 
 ```sql
 INSERT INTO admins (full_name, email, password, role) VALUES
-    ('TJ Grill Admin', 'admin@tjgrill.com', '$2y$10$placeholder_hash_change_this_after_setup', 'super_admin');
+    ('TJ Grill Admin', 'admin@tjgrill.com', '$2y$10$kJShQLefVgIwuXj7UOQnS.Pxsq3hgt/RLH4NaMTYPp28SQmF25FbC', 'super_admin');
 ```
 
 Creates one initial admin account:

@@ -10,6 +10,14 @@
 $appRoot = __DIR__;
 $reviewsFromDB = [];
 $reviewStats   = null;
+$isLoggedIn    = false;
+
+try {
+    require_once $appRoot . '/classes/Auth.php';
+    $authCheck = new Auth();
+    $isLoggedIn = $authCheck->isLoggedIn();
+} catch (Exception $e) {}
+
 
 try {
     require_once $appRoot . '/database/Database.php';
@@ -113,6 +121,11 @@ function timeAgo(string $datetime): string {
                 <div class="nav-cta">
                     <a href="catering.php" class="btn-nav catering-btn">Catering</a>
                     <a href="checkout.php" class="btn-nav order-btn"><span class="material-symbols-outlined">shopping_cart</span></a>
+                    <?php if ($isLoggedIn): ?>
+                        <a href="account.php" class="btn-nav catering-btn" style="margin-left:4px;"><i class="fas fa-user" style="margin-right:4px;"></i> My Account</a>
+                    <?php else: ?>
+                        <a href="login.php" class="btn-nav catering-btn" style="margin-left:4px;"><i class="fas fa-sign-in-alt" style="margin-right:4px;"></i> Sign In</a>
+                    <?php endif; ?>
                 </div>
             </nav>
             

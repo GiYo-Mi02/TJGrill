@@ -2137,3 +2137,124 @@ code {
     font-size: .85em;
     color: #e11d48;
 }
+
+/* =========================================================================
+   STAT CARD ENHANCEMENTS
+   ========================================================================= */
+.stat-icon.purple { background: rgba(168,85,247,.1); color: #a855f7; }
+.stat-card:hover {
+    box-shadow: var(--shadow-md), 0 0 0 1px rgba(217,48,37,.08);
+    transform: translateY(-3px);
+}
+
+/* =========================================================================
+   TOAST NOTIFICATIONS
+   ========================================================================= */
+.toast-notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #1a1b25;
+    color: #fff;
+    padding: 14px 24px;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 32px rgba(0,0,0,.3);
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 9999;
+    animation: slideInToast .4s ease-out;
+    transition: opacity .3s, transform .3s;
+    border-left: 4px solid var(--admin-secondary);
+}
+@keyframes slideInToast {
+    from { opacity: 0; transform: translateX(100%); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* =========================================================================
+   BULK ACTIONS BAR
+   ========================================================================= */
+.bulk-actions {
+    background: var(--admin-card-bg);
+    border: 1px solid var(--admin-info);
+    border-radius: var(--radius-lg);
+    padding: 12px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 0 0 3px rgba(52,152,219,.1);
+    animation: fadeInUp .3s ease;
+}
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.bulk-actions-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.bulk-count {
+    font-weight: 600;
+    color: var(--admin-info);
+    font-size: 14px;
+    white-space: nowrap;
+}
+.bulk-actions select {
+    padding: 6px 12px;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--radius);
+    font-size: 13px;
+    background: var(--admin-card-bg);
+    min-width: 180px;
+}
+
+/* =========================================================================
+   STOCK TOGGLE SWITCH
+   ========================================================================= */
+.stock-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    user-select: none;
+}
+.toggle-input {
+    display: none;
+}
+.toggle-slider {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    background: #ccc;
+    border-radius: 20px;
+    transition: background .3s;
+    flex-shrink: 0;
+}
+.toggle-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.toggle-input:checked + .toggle-slider {
+    background: var(--admin-success);
+}
+.toggle-input:checked + .toggle-slider::after {
+    transform: translateX(16px);
+}
+.stock-label {
+    color: var(--admin-text-secondary);
+    white-space: nowrap;
+}
+.toggle-input:checked ~ .stock-label {
+    color: var(--admin-success);
+}
+

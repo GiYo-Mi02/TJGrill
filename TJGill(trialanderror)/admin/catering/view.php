@@ -40,6 +40,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_details'])) {
     $message = 'Details updated successfully.';
 }
 
+// Handle send quote email
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_quote_email'])) {
+    require_once APP_ROOT . '/classes/Mailer.php';
+    
+    $quotedPrice = $inquiry['quoted_price'] ?? null;
+    if ($quotedPrice && $inquiry['email']) {
+        $mailer = new Mailer();
+        
+        $eventDate = date('F d, Y', strtotime($inquiry['event_date']));
+        $formattedPrice = '₱' . number_format((float)$quotedPrice, 2);
+        
+        $emailBody = "
+            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;'>
+                <div style='background: #d93025; color: #fff; padding: 20px; text-align: center;'>
+                    <h1 style='margin:0;'>TJ Grill</h1>
+                    <p style='margin:5px 0 0;'>Catering Quote</p>
+                </div>
+                <div style='padding: 24px; background: #f9f9f9;'>
+                    <h2>Kumusta, {$inquiry['full_name']}!</h2>
+                    <p>Thank you for your catering inquiry. We're excited to be part of your <strong>" . ucfirst($inquiry['event_type']) . "</strong> event!</p>
+                    <div style='background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 20px; margin: 20px 0;'>
+                        <h3 style='color: #d93025; margin-top:0;'>Your Quote Details</h3>
+                        <p><strong>Event Date:</strong> {$eventDate}</p>
+                        <p><strong>Guest Count:</strong> {$inquiry['guest_count']} guests</p>
+                        <p><strong>Location:</strong> {$inquiry['event_location']}</p>
+                        <hr style='border: none; border-top: 1px solid #eee; margin: 16px 0;'>
+                        <p style='font-size: 24px; color: #d93025; font-weight: bold; margin: 0;'>Total: {$formattedPrice}</p>
+                        <p style='color: #666; font-size: 13px;'>(" . '₱' . number_format($quotedPrice / max(1, $inquiry['guest_count']), 2) . " per guest)</p>
+                    </div>
+                    <p>To confirm this booking, simply reply to this email or call us at <strong>(+63) 917 980 7269</strong>.</p>
+                    <p style='color: #666; font-size: 13px;'>This quote is valid for 7 days.</p>
+                </div>
+                <div style='background: #333; color: #aaa; padding: 15px; text-align: center; font-size: 12px;'>
+                    TJ Grill — Authentic Filipino BBQ<br>
+                    7624 Guijo St. San Antonio Village, Makati City
+                </div>
+            </div>";
+        
+        $sent = $mailer->send(
+            $inquiry['email'],
+            'TJ Grill — Your Catering Quote is Ready!',
+            $emailBody
+        );
+        
+        if ($sent) {
+            // Update status to quoted if not already
+            if ($inquiry['status'] !== 'quoted' && $inquiry['status'] !== 'confirmed') {
+                $db->update('catering_inquiries', ['status' => 'quoted'], 'inquiry_id = ?', [$id]);
+                $inquiry['status'] = 'quoted';
+            }
+            $message = 'Quote email sent successfully!';
+        } else {
+            $message = 'Failed to send email. Please try again.';
+        }
+    } else {
+        $message = 'Please set a quoted price before sending the email.';
+    }
+}
+
 $statusMap = [
     'new' => 'warning', 'reviewed' => 'info',
     'quoted' => 'primary', 'confirmed' => 'success', 'declined' => 'danger'
@@ -199,6 +258,18 @@ require_once dirname(__DIR__) . '/includes/sidebar.php';
         <div class="card">
             <div class="card-header"><h3><i class="fas fa-bolt"></i> Quick Actions</h3></div>
             <div class="card-body">
+                <?php if ($inquiry['quoted_price']): ?>
+                <form method="post" class="mb-2">
+                    <button type="submit" name="send_quote_email" class="btn btn-primary btn-block"
+                            onclick="return confirm('Send the catering quote email to <?= e($inquiry['email']) ?>?');">
+                        <i class="fas fa-paper-plane"></i> Send Quote Email
+                    </button>
+                </form>
+                <?php else: ?>
+                <div class="alert alert-info" style="margin-bottom:12px;font-size:12px;padding:10px;border-radius:8px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);color:#93c5fd;">
+                    <i class="fas fa-info-circle"></i> Set a quoted price above to enable the email button.
+                </div>
+                <?php endif; ?>
                 <a href="mailto:<?= e($inquiry['email']) ?>?subject=TJ%20Grill%20Catering%20-%20Inquiry%20%23<?= $id ?>" 
                    class="btn btn-outline btn-block mb-2">
                     <i class="fas fa-envelope"></i> Email Customer

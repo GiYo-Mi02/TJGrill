@@ -13,6 +13,10 @@ $todayRevenue = (float) ($db->selectValue(
 ) ?? 0);
 $pendingOrderCount = $db->count('orders', "order_status = 'pending'");
 $activeCatering = $db->count('catering_inquiries', "status IN ('new','reviewed','quoted')");
+$totalCustomers = $db->count('users');
+$totalRevenue = (float) ($db->selectValue(
+    "SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE order_status = 'delivered'"
+) ?? 0);
 
 // ── Recent orders ──
 $recentOrders = $db->selectAll(
@@ -137,6 +141,26 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <h4>Active Catering</h4>
                 <div class="stat-value"><?= $activeCatering ?></div>
                 <div class="stat-change neutral"><i class="fas fa-utensils"></i> Inquiries open</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <h4>Total Customers</h4>
+                <div class="stat-value"><?= $totalCustomers ?></div>
+                <div class="stat-change neutral"><i class="fas fa-user-check"></i> Registered users</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="fas fa-coins"></i>
+            </div>
+            <div class="stat-info">
+                <h4>Total Revenue</h4>
+                <div class="stat-value"><?= formatPeso($totalRevenue) ?></div>
+                <div class="stat-change neutral"><i class="fas fa-chart-bar"></i> All delivered orders</div>
             </div>
         </div>
     </div>
@@ -346,6 +370,36 @@ new Chart(statusCtx, {
         cutout: '60%'
     }
 });
+
+// Toast notification system for new orders
+let lastPendingCount = <?= $pendingOrderCount ?>;
+setInterval(() => {
+    fetch('<?= getAdminUrl('../api/admin/pending_count.php') ?>')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && data.data && data.data.count > lastPendingCount) {
+                const newOrders = data.data.count - lastPendingCount;
+                showToast('🔔 ' + newOrders + ' new order' + (newOrders > 1 ? 's' : '') + ' arrived!');
+                lastPendingCount = data.data.count;
+                // Update the pending stat card
+                const pendingEl = document.querySelector('.stat-card:nth-child(3) .stat-value');
+                if (pendingEl) pendingEl.textContent = data.data.count;
+            }
+        })
+        .catch(() => {});
+}, 30000);
+
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast-notification';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(120%)';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
 </script>
 SCRIPTS;
 
